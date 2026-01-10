@@ -4,6 +4,7 @@ package org.bytebounty.app.serviceimpl;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,8 @@ import org.bytebounty.app.service.CommentService;
 import org.bytebounty.app.service.PostService;
 import org.bytebounty.app.service.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
@@ -43,6 +46,12 @@ public class AccountServiceImpl implements AccountService, UserDetailsService {
 
     @Autowired
     private CommentService commentService;
+
+    @Autowired
+    @Lazy
+    private RoleHierarchy roleHierarchy;
+  
+
 
     @Override
     public Account save(Account account) {
@@ -91,17 +100,26 @@ public class AccountServiceImpl implements AccountService, UserDetailsService {
             throw new UsernameNotFoundException("Account disabled");
         }
 
-        List<GrantedAuthority> grantedAuthority = new ArrayList<>();
+        // Add direct roles
+        List<GrantedAuthority> grantedAuthorities = new ArrayList<>();
+
         for (Role role : account.getRoles()) {
-            grantedAuthority.add(new SimpleGrantedAuthority(role.getName()));
-            for (Privilege privilege : role.getPrivileges()) {
-                grantedAuthority.add(new SimpleGrantedAuthority(privilege.getName()));
-            }
+            grantedAuthorities.add(new SimpleGrantedAuthority(role.getName()));            
         }
 
-            
+        // Add all reachable roles ( including via hierarchy)
+        Collection<? extends GrantedAuthority> reachableAutorities =
+            roleHierarchy.getReachableGrantedAuthorities(grantedAuthorities);
+
+        // Add privileges from all reachable roles
+        for (GrantedAuthority auth : reachableAutorities) {
+            Role role = roleService.findByName(auth.getAuthority());
+            for (Privilege privilege : role.getPrivileges()) {  
+                grantedAuthorities.add(new SimpleGrantedAuthority(privilege.getName()));
+            }
+        }          
         
-        return new User(account.getEmail(), String.copyValueOf(account.getPassword().getWord()), grantedAuthority);
+        return new User(account.getEmail(), String.copyValueOf(account.getPassword().getWord()), grantedAuthorities);
     }
 
     @Override
