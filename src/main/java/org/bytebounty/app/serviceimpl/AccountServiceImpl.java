@@ -49,9 +49,7 @@ public class AccountServiceImpl implements AccountService, UserDetailsService {
 
     @Autowired
     @Lazy
-    private RoleHierarchy roleHierarchy;
-  
-
+    private RoleHierarchy roleHierarchy; 
 
     @Override
     public Account save(Account account) {

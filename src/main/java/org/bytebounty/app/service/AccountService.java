@@ -6,7 +6,6 @@ import java.util.Optional;
 import org.bytebounty.app.model.Account;
 import org.springframework.stereotype.Service;
 
-@Service("accountService")
 public interface AccountService {
 
     public Account save(Account account);

@@ -146,9 +146,5 @@ public class CommentsController {
         } else {
             return "404";
         }
-              
-
-        
     }
-    
 }
