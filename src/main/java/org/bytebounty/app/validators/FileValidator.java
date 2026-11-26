@@ -43,6 +43,8 @@ public class FileValidator {
     }
 
 
+    // Path Traversal Defense
+    // This ensures uploaded files stay within the allowed directory — a critical defense against ../../../etc/passwd attacks. 
     public static boolean resolvePath(final String baseDirPath, final String userPath) {
         File file = new File(baseDirPath, userPath);
         try {

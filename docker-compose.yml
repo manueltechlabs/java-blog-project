@@ -24,12 +24,6 @@ services:
   webserver:
     build:
       context: .
-      args:
-        MYSQL_HOST: ${MYSQL_HOST}
-        PASSWORD_TOKEN_RESET_TIMEOUT_MINUTES: ${PASSWORD_TOKEN_RESET_TIMEOUT_MINUTES}
-        SERVER_PORT: ${SERVER_PORT}
-        MYSQL_PORT: ${MYSQL_PORT}
-        SITE_DOMAIN: ${SITE_DOMAIN}
       secrets:
         - mysql_database
         - mysql_user
@@ -62,17 +56,32 @@ services:
       - spring_net
       - frontend_net
     depends_on:
-      - database    
+      - database
+    group_add:
+      - "${DOCKER_GID}"
     volumes:
       - templates-vol:/templates
-      - static-vol:/static    
+      - static-vol:/static  
     deploy:
       restart_policy:
         condition: on-failure
         delay: 5s
         max_attempts: 3
         window: 120s
-
+  test:
+    image: maven:3.9.8-eclipse-temurin-21
+    profiles:
+      - test
+    volumes:
+      - $PWD:$PWD
+      - /var/run/docker.sock:/var/run/docker.sock # Mount socket for Testcontainers
+      # - /src/test/resources/secrets: $PWD//src/test/resources/secrets
+      #- ./src/test/resources/secrets:/home/manuel/Projects/java-blog-project/src/test/resources/secrets
+    working_dir: $PWD
+    group_add:
+      - "${DOCKER_GID}"
+    command: mvn clean test
+ 
 networks:
   spring_net:
   frontend_net:
@@ -96,3 +105,11 @@ secrets:
     file: ./secrets/mail_user.txt
   mail_password:
     file: ./secrets/mail_password.txt
+# export DOCKER_GID=$(stat -c '%g' /var/run/docker.sock)
+# docker compose --profile test up test
+
+# Run the following commands to ensure a clean build:
+# docker compose build test
+# docker compose --profile test up test
+# Alternatively, add a command to purge the local repository before running tests:
+# command: mvn dependency:purge-local-repository clean test

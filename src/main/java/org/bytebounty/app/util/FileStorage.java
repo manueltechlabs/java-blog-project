@@ -36,9 +36,6 @@ public class FileStorage {
         fileName = FileValidator.sanitizeFileName(fileName);
         String relativeFileLocation = "";
         try {
-                
-
-
 
                 int lenght = 10;
                 boolean useLetters = true;
@@ -56,20 +53,13 @@ public class FileStorage {
 
                 // added code end
 
-
-                Files.copy(file.getInputStream(), path, StandardCopyOption.REPLACE_EXISTING);
-
-
-                
-                
-    
+                Files.copy(file.getInputStream(), path, StandardCopyOption.REPLACE_EXISTING);    
                     
             } catch (Exception e) {
                     // TODO: handle exception
             }
             
             return relativeFileLocation;
-
 
     }
     // /home/yoda/spring-boot-projects/ByteBounty/app_16_Account_Crud/
@@ -83,17 +73,13 @@ public class FileStorage {
             if (Files.deleteIfExists(path) ) {
                 result = "The file " + path + " has been deleted!";
                 System.out.println("*******************************************");
-                System.out.println("*******************************************");
                 System.out.println(result);
-                System.out.println("*******************************************");
                 System.out.println("*******************************************");
 
             } else {                
                 result = "Unable to delete the file " + path;
                 System.out.println("*******************************************");
-                System.out.println("*******************************************");
                 System.out.println(result);
-                System.out.println("*******************************************");
                 System.out.println("*******************************************");
             }
  

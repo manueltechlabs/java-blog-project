@@ -1,6 +1,7 @@
 package org.bytebounty.app.model;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -30,6 +31,13 @@ public class Password {
 
     public Password(char[] word) {
         this.word = word;
+    }
+
+    // Clear password from memory after use
+    public void clear() {
+        if (this.word != null) {
+            Arrays.fill(this.word, '\0');
+        }
     }
     
 }

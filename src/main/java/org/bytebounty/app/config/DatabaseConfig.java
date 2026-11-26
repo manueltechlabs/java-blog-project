@@ -5,10 +5,14 @@ import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 @Configuration
+@Profile("!test")
 public class DatabaseConfig {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DatabaseConfig.class);
 
     @Value("${spring.datasource.host}")
     private String host;
@@ -27,6 +31,16 @@ public class DatabaseConfig {
 
     @Bean
     public DataSource dataSource() {
+        log.info("*******************************************************");
+        log.info("* DataSource Configuration:                           *");
+        log.info("*******************************************************");
+        log.info("Host: {}", host);
+        log.info("Port: {}", port);
+        log.info("Database: {}", database);
+        log.info("Username: {}", username);
+        log.info("PaswordFilePath: {}", mysqlPasswordFilePath);
+        log.info("*******************************************************");
+
         String url = "jdbc:mysql://"+ host + ":" + port + "/" + ReadFile.readFile(database) + 
         "?createDatabaseIfNotExist=true&sessionVariables=sql_mode='NO_ENGINE_SUBSTITUTION'&jdbcCompliantTruncation=false";
         DriverManagerDataSource dataSource = new DriverManagerDataSource();

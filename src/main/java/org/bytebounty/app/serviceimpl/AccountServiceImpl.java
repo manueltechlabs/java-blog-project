@@ -64,7 +64,7 @@ public class AccountServiceImpl implements AccountService, UserDetailsService {
                 account.setProfilePicture("/img/userImg/default.svg");            
         }
 
-            if (account.getRoles() == null) {
+        if (account.getRoles() == null) {
             
             account.setRoles(new HashSet<Role>(Arrays.asList(roleService.findByName("ROLE_SUBSCRIBER"))) );
         }

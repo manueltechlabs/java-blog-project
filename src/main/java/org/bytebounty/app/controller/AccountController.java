@@ -70,6 +70,7 @@ public class AccountController {
 
 
     // edit account
+    // TODO: ask for password as editing account.
     @GetMapping("/profile")
     @PreAuthorize("isAuthenticated()")
     public String profile(Model model, Principal principal) {
