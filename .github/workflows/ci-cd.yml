@@ -1,0 +1,65 @@
+name: CI/CD                         # ← Just a label shown in the Actions tab.
+
+on:
+  push:
+    branches: [main]                # ← TRIGGER: run when you push to main
+  pull_request:
+    branches: [main]                # ← TRIGGER: also run when someone opens a PR to main
+
+concurrency:
+  group: deploy-${{ github.ref }}   # ← OPTIONAL. Prevents two deploys from running at the same time
+  cancel-in-progress: false         # If a second push happens while one is running, it WAITS (not cancels)
+
+jobs:
+  test:
+    name: Run Tests                 # ← Display name in the Actions UI
+    runs-on: ubuntu-latest          # ← GitHub spins up a temporary Ubuntu VM
+    steps:
+      - uses: actions/checkout@v4   # ← Clone repo onto the VM
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4 # ← Install Java 21 + Maven
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run tests
+        run: |
+          export DOCKER_GID=$(stat -c '%g' /var/run/docker.sock)
+          docker compose --profile test up test          
+        # Testcontainers works out of the box — Docker is pre-installed
+        # on ubuntu-latest runners. No extra config needed.
+
+  deploy:
+    name: Deploy to VPS
+    needs: test                     # ← GATE: only runs if `test` succeeded
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+                                    # ↑ Only on direct pushes to main (not PRs)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy
+        uses: appleboy/ssh-action@v1.0.3        # ← 3rd-party action that SSHs into the VPS
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          script_stop: true                     # ← Stop the script on first error (like set -e)
+          script: |
+            set -e
+            export MYSQL_ROOT_PASSWORD='${{ secrets.MYSQL_ROOT_PASSWORD }}'
+            export MYSQL_DATABASE='${{ secrets.MYSQL_DATABASE }}'
+            export MYSQL_USER='${{ secrets.MYSQL_USER }}'
+            export MYSQL_PASSWORD='${{ secrets.MYSQL_PASSWORD }}'
+            export MAIL_USER='${{ secrets.MAIL_USER }}'
+            export MAIL_PASSWORD='${{ secrets.MAIL_PASSWORD }}'
+            /opt/java-blog-project/scripts/deploy.sh
